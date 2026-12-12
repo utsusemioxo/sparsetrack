@@ -13,6 +13,17 @@ uv run sparsetrack third_party/edgetam/examples/13_butterfly.mp4 \
 
 换视频时，选择第一帧目标内部的一个点。坐标从原图左上角开始，先 x 后 y，单位为像素。可用 `--frames 24` 试跑。输出为红色半透明叠加的无声 MP4，终端依次打印帧号、设备和掩码像素数。默认在可用时选择 MPS，实测路径为 CPU。
 
+### 稀疏更新空间记忆
+
+```bash
+uv run sparsetrack third_party/edgetam/examples/13_butterfly.mp4 \
+  --point 544 328 --device cpu --memory-stride 5 --output outputs/sparse5.mp4
+```
+
+默认值 1 直接使用 HF 原生模型。设为 5 时，第 0、5、10 等帧写入空间记忆。每帧仍输出掩码和目标指针，首帧之后每帧都执行 Memory Attention。读取首帧及之前最近 6 个关键帧，按关键帧顺序分配时间位置。目标指针仍按原始帧号读取。该策略只用于 Mac 单目标、首帧提示、正向跟踪，未接入 ONNX 导出和 Android。
+
+用 `uv run python -m unittest discover -s tests` 检查读写顺序和历史窗口。
+
 ## 导出和回归测试
 
 ```bash

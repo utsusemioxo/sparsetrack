@@ -5,9 +5,16 @@ import cv2
 import torch
 from transformers import EdgeTamVideoModel, Sam2VideoProcessor
 
+from .sparse_edgetam import SparseEdgeTamVideoModel
 
-def load(path, device):
-    model = EdgeTamVideoModel.from_pretrained(path, attn_implementation="eager").eval().to(device)
+
+def load(path, device, memory_stride=1):
+    if memory_stride < 1:
+        raise ValueError("memory_stride must be positive")
+    cls = EdgeTamVideoModel if memory_stride == 1 else SparseEdgeTamVideoModel
+    model = cls.from_pretrained(path, attn_implementation="eager").eval().to(device)
+    if memory_stride > 1:
+        model.memory_stride = memory_stride
     return model, Sam2VideoProcessor.from_pretrained(path)
 
 
@@ -20,7 +27,11 @@ def main():
     parser.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
     parser.add_argument("--frames", type=int)
     parser.add_argument("--output", type=Path, default=Path("outputs/track.mp4"))
+    parser.add_argument("--memory-stride", type=int, default=1,
+                        help="Write spatial memory every N frames (default: 1)")
     args = parser.parse_args()
+    if args.memory_stride < 1:
+        parser.error("--memory-stride must be positive")
     if args.frames is not None and args.frames < 1:
         parser.error("--frames must be positive")
     if args.video.resolve() == args.output.resolve():
@@ -33,7 +44,7 @@ def main():
     x, y = args.point
     if not (0 <= x < w and 0 <= y < h):
         parser.error("Point outside frame")
-    model, processor = load(args.model, args.device)
+    model, processor = load(args.model, args.device, args.memory_stride)
     session = processor.init_video_session(inference_device=args.device)
     processor.add_inputs_to_inference_session(
         session, frame_idx=0, obj_ids=1, input_points=[[[[x, y]]]],
@@ -44,7 +55,8 @@ def main():
                              cap.get(cv2.CAP_PROP_FPS) or 30, (w, h))
     if not writer.isOpened():
         raise OSError(args.output)
-    history = max(model.num_maskmem, model.config.max_object_pointers_in_encoder)
+    history = max((model.num_maskmem - 1) * args.memory_stride,
+                  model.config.max_object_pointers_in_encoder)
     i = 0
     try:
         while ok and (args.frames is None or i < args.frames):
