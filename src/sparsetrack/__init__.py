@@ -8,14 +8,26 @@ from transformers import EdgeTamVideoModel, Sam2VideoProcessor
 from .sparse_edgetam import SparseEdgeTamVideoModel
 
 
-def load(path, device, memory_stride=1):
+RESOLUTIONS = (512, 768, 1024)
+
+
+def load(path, device, memory_stride=1, resolution=1024):
     if memory_stride < 1:
         raise ValueError("memory_stride must be positive")
     cls = EdgeTamVideoModel if memory_stride == 1 else SparseEdgeTamVideoModel
-    model = cls.from_pretrained(path, attn_implementation="eager").eval().to(device)
+    if resolution not in RESOLUTIONS:
+        raise ValueError(f"resolution must be one of {RESOLUTIONS}")
+    config = cls.config_class.from_pretrained(path)
+    config.image_size = config.prompt_encoder_config.image_size = resolution
+    config.memory_attention_rope_feat_sizes = [resolution // 16] * 2
+    config.vision_config.backbone_feature_sizes = [[resolution // k] * 2 for k in (4, 8, 16)]
+    model = cls.from_pretrained(path, config=config, attn_implementation="eager").eval().to(device)
     if memory_stride > 1:
         model.memory_stride = memory_stride
-    return model, Sam2VideoProcessor.from_pretrained(path)
+    processor = Sam2VideoProcessor.from_pretrained(path)
+    processor.target_size = resolution
+    processor.image_processor.size = {"height": resolution, "width": resolution}
+    return model, processor
 
 
 @torch.inference_mode()
@@ -25,6 +37,7 @@ def main():
     parser.add_argument("--point", nargs=2, type=int, required=True)
     parser.add_argument("--model", default="models/hf")
     parser.add_argument("--device", default="mps" if torch.backends.mps.is_available() else "cpu")
+    parser.add_argument("--resolution", type=int, choices=RESOLUTIONS, default=1024)
     parser.add_argument("--frames", type=int)
     parser.add_argument("--output", type=Path, default=Path("outputs/track.mp4"))
     parser.add_argument("--memory-stride", type=int, default=1,
@@ -44,7 +57,7 @@ def main():
     x, y = args.point
     if not (0 <= x < w and 0 <= y < h):
         parser.error("Point outside frame")
-    model, processor = load(args.model, args.device, args.memory_stride)
+    model, processor = load(args.model, args.device, args.memory_stride, args.resolution)
     session = processor.init_video_session(inference_device=args.device)
     processor.add_inputs_to_inference_session(
         session, frame_idx=0, obj_ids=1, input_points=[[[[x, y]]]],
