@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(sparsetrack LANGUAGES CXX)
+add_library(sparsetrack_qnn STATIC core/qnn_runtime.cpp)
+target_compile_features(sparsetrack_qnn PUBLIC cxx_std_17)
+target_include_directories(sparsetrack_qnn PUBLIC core PRIVATE "${QNN_INCLUDE_DIR}")
+target_link_libraries(sparsetrack_qnn PRIVATE dl)
+add_executable(qnn_check cli/main.cpp)
+target_link_libraries(qnn_check PRIVATE sparsetrack_qnn)
