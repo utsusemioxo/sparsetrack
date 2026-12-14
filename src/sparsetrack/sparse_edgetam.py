@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Portions adapted from Hugging Face Transformers (EdgeTAM Video).
+# Copyright 2025 the HuggingFace Team. All rights reserved.
+# Modified by SparseTrack contributors. See THIRD_PARTY_NOTICES.md for changes.
 """Sparse spatial memory for forward streaming with a first-frame prompt."""
 
 from transformers import EdgeTamVideoModel

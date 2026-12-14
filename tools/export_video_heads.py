@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Portions adapted from Hugging Face Transformers (EdgeTAM Video).
+# Copyright 2025 the HuggingFace Team. All rights reserved.
+# Modified by SparseTrack contributors. See THIRD_PARTY_NOTICES.md for changes.
 """Fixed-shape 512 decoder and memory writer, with HF inputs captured at frames 0 and 5."""
 from copy import deepcopy
 from pathlib import Path

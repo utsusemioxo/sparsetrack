@@ -1,11 +1,11 @@
 [project]
 name = "sparsetrack"
 version = "0.1.0"
-description = "Single-object EdgeTAM video tracking and Android ONNX validation"
+description = "Single-object video tracking with EdgeTAM, sparse memory updates and Qualcomm QNN deployment tools"
 readme = "README.md"
-authors = [
-    { name = "kumo", email = "utsusemi.oxo@gmail.com" }
-]
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "kumo" }]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
