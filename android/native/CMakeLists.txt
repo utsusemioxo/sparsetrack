@@ -6,3 +6,8 @@ target_include_directories(sparsetrack_qnn PUBLIC core PRIVATE "${QNN_INCLUDE_DI
 target_link_libraries(sparsetrack_qnn PRIVATE dl)
 add_executable(qnn_check cli/main.cpp)
 target_link_libraries(qnn_check PRIVATE sparsetrack_qnn)
+
+add_library(sparsetrack_tracker STATIC core/tracker.cpp core/memory_bank.cpp)
+target_link_libraries(sparsetrack_tracker PUBLIC sparsetrack_qnn)
+add_executable(qnn_track cli/track.cpp)
+target_link_libraries(qnn_track PRIVATE sparsetrack_tracker)
