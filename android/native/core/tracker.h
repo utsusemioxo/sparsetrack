@@ -23,6 +23,8 @@ public:
     Tracker(const std::string& dir, const Constants& constants);
     Result process(const Half* pixels, size_t elements);
     void reset() { frame_ = 0; bank_.reset(); }
+    // 同一视频重新点选时只替换首帧提示，不重复初始化四个 HTP 图。
+    void restart(const std::array<Half, 512>& prompt) { reset(); constants_.initialPrompt = prompt; }
 
 private:
     Runtime runtime_;

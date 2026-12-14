@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(tracker_app LANGUAGES CXX)
+add_subdirectory(../../../../native native EXCLUDE_FROM_ALL)
+add_library(tracker_jni SHARED bridge.cpp)
+target_link_libraries(tracker_jni PRIVATE sparsetrack_tracker jnigraphics)
